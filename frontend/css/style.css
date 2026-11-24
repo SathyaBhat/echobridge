@@ -517,6 +517,27 @@ textarea {
 .result-success { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .result-error { border-color: color-mix(in srgb, var(--err) 40%, transparent); }
 
+.chip-list { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 0.85rem;
+    text-decoration: none;
+    color: inherit;
+}
+
+.chip-ok { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.chip-err { border-color: color-mix(in srgb, var(--err) 40%, transparent); background: var(--err-soft); }
+a.chip:hover { text-decoration: underline; }
+
+.chip-error-text { color: var(--err); margin-top: 0.4rem; }
+
 .badge {
     font-size: 0.72rem;
     font-weight: 700;

@@ -71,6 +71,25 @@ function overallBadge(results) {
     return `<span class="badge badge-warn">${failed} failed</span>`;
 }
 
+function renderResultChip(r) {
+    const p = platformInfo(r.provider);
+    const name = r.display_name || p.label;
+    const url = r.success ? safeUrl(r.post_url) : '';
+    const cls = `chip ${r.success ? 'chip-ok' : 'chip-err'}`;
+    const inner = `<span aria-hidden="true">${p.icon}</span><span>${esc(name)}</span>${url ? '<span aria-hidden="true">↗</span>' : ''}`;
+    if (url) {
+        return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(p.label)}: view post">${inner}</a>`;
+    }
+    const title = r.success ? `${p.label}: posted` : `${p.label}: ${r.error || 'Unknown error'}`;
+    return `<span class="${cls}" title="${esc(title)}">${inner}</span>`;
+}
+
+function renderErrors(results) {
+    return results.filter((r) => !r.success).map((r) =>
+        `<div class="result-sub chip-error-text">${esc(platformInfo(r.provider).label)}: ${esc(r.error || 'Unknown error')}</div>`
+    ).join('');
+}
+
 function render() {
     const host = document.getElementById('history-list');
     let shown = entries;
@@ -96,7 +115,8 @@ function render() {
                     ${overallBadge(results)}
                 </div>
                 <div class="history-content">${esc(entry.content)}</div>
-                <div class="result-list">${results.map(renderResultItem).join('')}</div>
+                <div class="chip-list">${results.map(renderResultChip).join('')}</div>
+                ${renderErrors(results)}
                 <div class="history-actions">
                     ${hasFailure ? `<button type="button" class="btn btn-sm" data-action="retry" data-id="${esc(entry.id)}">Retry failed</button>` : ''}
                     <button type="button" class="btn btn-ghost btn-sm" data-action="reuse" data-id="${esc(entry.id)}">Reuse</button>
