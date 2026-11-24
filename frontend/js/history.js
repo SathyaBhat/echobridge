@@ -3,6 +3,41 @@
 let filter = 'all';
 let entries = [];
 
+// The auto-poster sends one request per account (text sized per platform), so
+// one blog post becomes several entries. Merge entries that share the same
+// first URL, were created within GROUP_WINDOW_MS, and target different accounts.
+const GROUP_WINDOW_MS = 60 * 60 * 1000;
+
+function groupKey(entry) {
+    const m = /https?:\/\/[^\s]+/.exec(entry.content || '');
+    return m ? m[0] : null;
+}
+
+function groupEntries(list) {
+    const groups = [];
+    for (const e of list) {
+        const results = (e.results || []).map((r) => ({ ...r, _content: e.content }));
+        const key = groupKey(e);
+        const t = new Date(e.created_at).getTime();
+        const g = key && groups.find((x) =>
+            x.key === key &&
+            Math.abs(x.time - t) <= GROUP_WINDOW_MS &&
+            !results.some((r) => x.results.some((y) => y.account_id === r.account_id)));
+        if (g) {
+            g.ids.push(e.id);
+            g.results.push(...results);
+            g.media_count = Math.max(g.media_count, e.media_count || 0);
+            if ((e.content || '').length > g.content.length) g.content = e.content;
+        } else {
+            groups.push({
+                key, time: t, id: e.id, ids: [e.id], content: e.content || '',
+                created_at: e.created_at, media_count: e.media_count || 0, results,
+            });
+        }
+    }
+    return groups;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     load();
 
@@ -30,13 +65,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('history-list').addEventListener('click', async (e) => {
         const btn = e.target.closest('button[data-action]');
         if (!btn) return;
-        const entry = entries.find((x) => x.id === btn.dataset.id);
+        const entry = groupEntries(entries).find((x) => x.id === btn.dataset.id);
         if (!entry) return;
 
         if (btn.dataset.action === 'delete') {
             try {
-                await History.remove(entry.id);
-                entries = entries.filter((x) => x.id !== entry.id);
+                for (const id of entry.ids) await History.remove(id);
+                entries = entries.filter((x) => !entry.ids.includes(x.id));
                 render();
             } catch (error) {
                 toast(error.message, 'error');
@@ -45,8 +80,9 @@ document.addEventListener('DOMContentLoaded', () => {
             localStorage.setItem(DRAFT_KEY, JSON.stringify({ content: entry.content, accountIds: null }));
             window.location.href = 'index.html';
         } else if (btn.dataset.action === 'retry') {
-            const failedIds = entry.results.filter((r) => !r.success).map((r) => r.account_id);
-            localStorage.setItem(DRAFT_KEY, JSON.stringify({ content: entry.content, accountIds: failedIds }));
+            const failed = entry.results.filter((r) => !r.success);
+            const failedIds = failed.map((r) => r.account_id);
+            localStorage.setItem(DRAFT_KEY, JSON.stringify({ content: failed[0]._content, accountIds: failedIds }));
             window.location.href = 'index.html';
         }
     });
@@ -92,9 +128,9 @@ function renderErrors(results) {
 
 function render() {
     const host = document.getElementById('history-list');
-    let shown = entries;
+    let shown = groupEntries(entries);
     if (filter === 'failed') {
-        shown = entries.filter((e) => (e.results || []).some((r) => !r.success));
+        shown = shown.filter((e) => (e.results || []).some((r) => !r.success));
     }
 
     if (shown.length === 0) {
