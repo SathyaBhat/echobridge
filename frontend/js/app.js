@@ -9,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 document.addEventListener('DOMContentLoaded', async () => {
     restoreDraft();
     setupMedia();
+    setupLightbox();
     setupDraftAndCounter();
     setupFormSubmit();
     await loadAccounts();
@@ -214,6 +215,8 @@ function renderMediaPreviews() {
         mediaEl.src = URL.createObjectURL(file);
         if (mediaEl.tagName === 'IMG') mediaEl.alt = file.name;
         else mediaEl.muted = true;
+        mediaEl.title = 'Click to preview';
+        mediaEl.addEventListener('click', () => openLightbox(file));
 
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
@@ -228,6 +231,29 @@ function renderMediaPreviews() {
         item.append(mediaEl, removeBtn);
         preview.appendChild(item);
     });
+}
+
+function setupLightbox() {
+    const dialog = $('media-lightbox');
+    const close = () => dialog.close();
+    dialog.querySelector('.lightbox-close').addEventListener('click', close);
+    // Clicking the backdrop (the dialog element itself, outside its content) closes it.
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) close(); });
+    dialog.addEventListener('close', () => {
+        const content = $('lightbox-content');
+        content.querySelectorAll('img, video').forEach((el) => URL.revokeObjectURL(el.src));
+        content.innerHTML = '';
+    });
+}
+
+function openLightbox(file) {
+    const isVideo = file.type.startsWith('video/');
+    const el = document.createElement(isVideo ? 'video' : 'img');
+    el.src = URL.createObjectURL(file);
+    if (isVideo) { el.controls = true; el.autoplay = true; }
+    else el.alt = file.name;
+    $('lightbox-content').replaceChildren(el);
+    $('media-lightbox').showModal();
 }
 
 function clearMedia() {

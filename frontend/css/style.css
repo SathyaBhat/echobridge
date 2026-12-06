@@ -447,6 +447,44 @@ textarea {
     height: 100%;
     object-fit: cover;
     display: block;
+    cursor: zoom-in;
+}
+
+.media-lightbox {
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-width: 92vw;
+    max-height: 92vh;
+    overflow: visible;
+}
+
+.media-lightbox::backdrop { background: rgba(0, 0, 0, 0.8); }
+
+.media-lightbox img,
+.media-lightbox video {
+    display: block;
+    max-width: 92vw;
+    max-height: 92vh;
+    object-fit: contain;
+    border-radius: var(--radius-sm);
+}
+
+.lightbox-close {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    z-index: 1;
 }
 
 .media-preview-item .remove-btn {
